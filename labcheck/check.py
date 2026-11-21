@@ -87,7 +87,7 @@ def check_item(item: Item, files: list[str], student: list[Doc], llm, data: str 
                 "evidence": f"{ok[0][0]} khớp mẫu {ok[0][1]}" if ok else "",
                 "gap": "" if ok else f"Tên {', '.join(repo_names)} không khớp mẫu {', '.join(templates[:2])}."}
     # Việc làm ngoài repo (nộp LMS, đúng hạn, PR, commit...) – không kiểm được từ file
-    if item.type in ("process", "other") and PROCESS.search(blob) or item.type == "process":
+    if item.type == "process" or (item.type != "file" and PROCESS.search(blob)):
         return {"status": "manual", "method": "code", "evidence": "", "gap": "Việc ngoài repo, bạn tự kiểm."}
     # Không lộ secret: quét file thật thay vì hỏi LLM
     if SECRET.search(blob) and re.search(r"khong (duoc )?(chua|commit|day|de lo)|no secret|khong co secret", blob) \
