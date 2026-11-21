@@ -48,7 +48,7 @@ def _context(item: Item, docs: list[Doc]) -> str:
 
 FILE_TOKEN = re.compile(r"[\w./-]+\.(?:py|json|jsonl|csv|md|ya?ml|ipynb|txt|html|sql|toml)\b")
 PROCESS = re.compile(r"\b(lms|deadline|dung han|nop link|link repo|pull request|mo pr|\bpr\b|merge|commit|push|"
-                     r"chay thu|tren lop|showdown|demo truoc)\b")
+                     r"chay thu|tren lop|showdown|demo truoc|public|cong khai|che do mo)\b")
 SECRET = re.compile(r"\b(\.env|api key|api_key|secret|khoa api|mat khau)\b")
 KEY_PATTERNS = re.compile(r"sk-or-v1-[0-9a-f]{20,}|sk-[A-Za-z0-9]{32,}|tvly-[\w-]{16,}|AIza[\w-]{30,}|pri_[0-9a-f]{20,}")
 
