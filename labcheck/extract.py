@@ -12,7 +12,8 @@ Chỉ lấy yêu cầu với bài nộp (file, mục báo cáo, nội dung, các
 lời giới thiệu, lịch học, quy định hành vi. Không tự nghĩ thêm yêu cầu.
 Mỗi mục:
 - "requirement": mô tả ngắn yêu cầu (tiếng Việt)
-- "type": "file" (phải có file/thư mục cụ thể) | "content" (báo cáo phải có mục/nội dung) | "naming" (quy tắc tên) | "other"
+- "type": "file" (phải có file/thư mục cụ thể) | "content" (báo cáo phải có mục/nội dung) | "naming" (quy tắc tên)
+  | "process" (việc làm ngoài repo: nộp link LMS, đúng hạn, mở PR, trình bày trên lớp) | "other"
 - "target": đường dẫn file/thư mục nếu type=file (ví dụ report/individual/MSSV_HoTen.md), không thì null
 - "quote": câu NGUYÊN VĂN trong đề chứng minh yêu cầu này (chép đúng từng chữ, 1 câu, tối đa 200 ký tự)
 Trả JSON {"items": [...]} tối đa 25 mục."""

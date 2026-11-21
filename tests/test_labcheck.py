@@ -68,3 +68,29 @@ def test_pipeline_end_to_end(tmp_path):
     assert any("còn trống" in p for p in rep["placeholders"])
     md = to_markdown(rep)
     assert "❔ Chưa kiểm được" in md and "README.md:" in md
+
+
+def test_process_and_secret_and_filename_checks():
+    from labcheck.check import check_item
+    from labcheck.extract import Item
+    files = ["agent.py", "README.md", ".env.example"]
+    def it(req, typ="content"):
+        return Item("R1", req, typ, None, req, "README.md")
+    def never(*a):
+        raise AssertionError("không được gọi LLM")
+    read = lambda f: "OPENROUTER_API_KEY=" if f == ".env.example" else "print(1)"
+    assert check_item(it("Nộp link repo lên LMS đúng hạn", "other"), files, [], never)["status"] == "manual"
+    assert check_item(it("Nộp file agent.py đã hoàn thiện"), files, [], never)["status"] == "met"
+    assert check_item(it("Nộp file eval_after.json"), files, [], never)["status"] == "missing"
+    r = check_item(it("Repo không chứa file .env hay API key"), files, [], never, read=read)
+    assert r["status"] == "met" and r["method"] == "code"
+    r = check_item(it("Repo không chứa file .env hay API key"), files + [".env"], [], never, read=read)
+    assert r["status"] == "missing"
+
+
+def test_repo_name_templates():
+    from labcheck.check import name_matches, name_templates
+    t = name_templates("Tên repo nộp: `K5-L3A-DAY04-[HoVaTen]-[MSSV]-ReactLoopAgent` hoặc `K5-L3B-DAY04-[HoVaTen]-[MSSV]-ReactLoopAgent`")
+    assert len(t) == 2
+    assert any(name_matches("K5-L3B-DAY04-BuiDinhQuyAnh-2A202603969-ReactLoopAgent", x) for x in t)
+    assert not any(name_matches("K5-L3B-DAY04-ReactLoopAgent", x) for x in t)

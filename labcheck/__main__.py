@@ -11,12 +11,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .check import check_item, placeholders
+from .check import check_item, name_templates, placeholders
 from .extract import extract
 from .llm import chat_json
-from .repo import data_summary, list_files, requirement_docs, student_docs
+from .repo import data_summary, list_files, repo_names, requirement_docs, student_docs, tracked_files
 
-ICON = {"met": "✅ Đạt", "partial": "🟡 Sơ sài", "missing": "❌ Thiếu", "unverified": "❔ Chưa kiểm được"}
+ICON = {"met": "✅ Đạt", "partial": "🟡 Sơ sài", "missing": "❌ Thiếu", "unverified": "❔ Chưa kiểm được",
+        "manual": "📝 Tự kiểm (ngoài repo)"}
 
 
 def run(root: Path, llm=chat_json, max_items: int = 30, authors: list[str] | None = None) -> dict:
@@ -28,7 +29,11 @@ def run(root: Path, llm=chat_json, max_items: int = 30, authors: list[str] | Non
     items = items[:max_items]
     data = data_summary(root, files)
     with ThreadPoolExecutor(max_workers=6) as ex:
-        results = list(ex.map(lambda it: check_item(it, files, stu, llm, data), items))
+        read = lambda f: (root / f).read_text(encoding="utf-8", errors="replace")  # noqa: E731
+        tracked = tracked_files(root)
+        names = repo_names(root)
+        templates = name_templates("\n".join(d.text for d in req))
+        results = list(ex.map(lambda it: check_item(it, files, stu, llm, data, read, tracked, names, templates), items))
     return {"root": str(root), "n_files": len(files), "requirement_docs": [d.path for d in req],
             "student_docs": [d.path for d in stu], "extract_stats": stats,
             "items": [{**it.__dict__, **res} for it, res in zip(items, results)],
@@ -44,7 +49,7 @@ def to_markdown(rep: dict) -> str:
              " · ".join(f"{ICON[k]}: {v}" for k, v in count.items()), "",
              f"Checklist rút từ đề: {rep['extract_stats']['proposed']} đề xuất, bỏ {rep['extract_stats']['dropped_unquoted']} "
              f"mục không trích được nguyên văn, bỏ {rep['extract_stats']['dropped_dup']} mục trùng.", ""]
-    order = {"missing": 0, "unverified": 1, "partial": 2, "met": 3}
+    order = {"missing": 0, "unverified": 1, "partial": 2, "manual": 3, "met": 4}
     for it in sorted(items, key=lambda i: order[i["status"]]):
         src = f"{it['source']}:{it['line']}" if it.get("line") else it["source"]
         lines.append(f"- **{ICON[it['status']]}** – {it['requirement']}  ")

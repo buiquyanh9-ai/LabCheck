@@ -46,7 +46,63 @@ def _context(item: Item, docs: list[Doc]) -> str:
     return "\n".join(out)
 
 
-def check_item(item: Item, files: list[str], student: list[Doc], llm, data: str = "") -> dict:
+FILE_TOKEN = re.compile(r"[\w./-]+\.(?:py|json|jsonl|csv|md|ya?ml|ipynb|txt|html|sql|toml)\b")
+PROCESS = re.compile(r"\b(lms|deadline|dung han|nop link|link repo|pull request|mo pr|\bpr\b|merge|commit|push|"
+                     r"chay thu|tren lop|showdown|demo truoc)\b")
+SECRET = re.compile(r"\b(\.env|api key|api_key|secret|khoa api|mat khau)\b")
+KEY_PATTERNS = re.compile(r"sk-or-v1-[0-9a-f]{20,}|sk-[A-Za-z0-9]{32,}|tvly-[\w-]{16,}|AIza[\w-]{30,}|pri_[0-9a-f]{20,}")
+
+
+def _secret_scan(root_files: list[str], read) -> list[str]:
+    bad = [f for f in root_files if f.rsplit("/", 1)[-1] == ".env"]
+    for f in root_files:
+        if f.endswith((".py", ".md", ".json", ".yaml", ".yml", ".txt", ".ipynb", ".toml", ".cfg")):
+            try:
+                if KEY_PATTERNS.search(read(f)):
+                    bad.append(f)
+            except OSError:
+                pass
+    return bad
+
+
+def name_templates(req_text: str) -> list[str]:
+    """Mẫu tên repo trong đề, ví dụ K5-L3B-DAY04-[HoVaTen]-[MSSV]-ReactLoopAgent."""
+    return sorted(set(re.findall(r"K5-[A-Za-z0-9]*[-\w]*(?:[\[<][^\]>\s`]+[\]>][-\w]*)+", req_text)))
+
+
+def name_matches(name: str, template: str) -> bool:
+    rx = re.escape(template)
+    rx = re.sub(r"\\\[[^\]]*?\\\]|<[^>]*>", "[^-]+", rx)
+    return re.fullmatch(rx, name, re.I) is not None
+
+
+def check_item(item: Item, files: list[str], student: list[Doc], llm, data: str = "", read=None,
+               tracked: list[str] | None = None, repo_names: list[str] | None = None,
+               templates: list[str] | None = None) -> dict:
+    blob = fold(item.requirement + " " + item.quote)
+    # Tên repo: so tên thư mục / remote với mẫu trong đề
+    if re.search(r"\bten repo\b|\brepo (rieng )?dung ten\b|repo name", blob) and repo_names and templates:
+        ok = [(n, t) for n in repo_names for t in templates if name_matches(n, t)]
+        return {"status": "met" if ok else "missing", "method": "code",
+                "evidence": f"{ok[0][0]} khớp mẫu {ok[0][1]}" if ok else "",
+                "gap": "" if ok else f"Tên {', '.join(repo_names)} không khớp mẫu {', '.join(templates[:2])}."}
+    # Việc làm ngoài repo (nộp LMS, đúng hạn, PR, commit...) – không kiểm được từ file
+    if item.type in ("process", "other") and PROCESS.search(blob) or item.type == "process":
+        return {"status": "manual", "method": "code", "evidence": "", "gap": "Việc ngoài repo, bạn tự kiểm."}
+    # Không lộ secret: quét file thật thay vì hỏi LLM
+    if SECRET.search(blob) and re.search(r"khong (duoc )?(chua|commit|day|de lo)|no secret|khong co secret", blob) \
+            and read is not None:
+        bad = _secret_scan(tracked if tracked is not None else files, read)  # chỉ file sẽ được push
+        return {"status": "missing" if bad else "met", "method": "code",
+                "evidence": "" if bad else "Không thấy file .env hay chuỗi giống API key trong repo.",
+                "gap": f"Có thể lộ secret: {', '.join(bad[:5])}" if bad else ""}
+    # Yêu cầu nhắc tên file cụ thể -> kiểm bằng code
+    tokens = {t for t in FILE_TOKEN.findall(item.requirement + " " + item.quote) if not t.startswith("http")}
+    if item.type != "file" and tokens and not item.target:
+        found = sorted({h for t in tokens for h in file_exists(t, files)})
+        if found or item.type == "content" and re.search(r"\b(nop|co file|them file|tao file|file)\b", blob):
+            return {"status": "met" if found else "missing", "method": "code", "evidence": ", ".join(found[:4]),
+                    "gap": "" if found else f"Không thấy {', '.join(sorted(tokens))} trong repo."}
     if item.type == "file" and item.target:
         hits = file_exists(item.target, files)
         return {"status": "met" if hits else "missing", "method": "code",

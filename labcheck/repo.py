@@ -102,6 +102,34 @@ def git_student_files(root: Path, authors: list[str] | None = None) -> set[str] 
         return None
 
 
+def repo_names(root: Path) -> list[str]:
+    """Tên thư mục + tên repo trên remote origin (nếu có)."""
+    import subprocess
+    names = [root.resolve().name]
+    if (root / ".git").exists():
+        try:
+            url = subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"], capture_output=True,
+                                 text=True, timeout=10).stdout.strip()
+            if url:
+                names.append(re.sub(r"\.git$", "", url.rstrip("/").rsplit("/", 1)[-1]))
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return list(dict.fromkeys(names))
+
+
+def tracked_files(root: Path) -> list[str] | None:
+    """File git đang theo dõi (sẽ được push). None nếu không phải repo git."""
+    import subprocess
+    if not (root / ".git").exists():
+        return None
+    try:
+        out = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True,
+                             encoding="utf-8", timeout=30).stdout
+        return [x for x in out.splitlines() if x]
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def student_docs(root: Path, files: list[str], authors: list[str] | None = None) -> list[Doc]:
     """Bài làm = file .md học viên đã sửa (theo git) + phần 'Bài làm' trong README gốc.
     Không có git: markdown trong report/, submission/, docs/ và gốc repo, trừ file đề phổ biến."""

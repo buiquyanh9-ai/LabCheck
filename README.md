@@ -22,6 +22,8 @@ Lần cài đặt đầu tiên: `py -3.12 -m venv .venv`, rồi `pip install -r 
 
 | Bước | Ai làm | Kiểm bằng code |
 |---|---|---|
+| Tên repo, file nêu tên cụ thể, lộ secret | Code | So tên thư mục/remote với mẫu `K5-...-[HoVaTen]-[MSSV]-...`; tìm file theo tên; quét `.env` và chuỗi giống API key trong file git theo dõi |
+| Việc ngoài repo (nộp LMS, đúng hạn, PR, public) | Code | Đánh dấu **tự kiểm**, không báo thiếu |
 | Rút checklist từ đề | LLM | Mỗi mục phải trích **nguyên văn** một câu trong đề; câu trích không có trong đề thì mục đó bị bỏ. Đường dẫn LLM đưa ra không có trong đề thì không coi là yêu cầu về file |
 | Mục về file, thư mục | Code | So với danh sách file thật trong repo. Hiểu được `MSSV_HoTen`, `<placeholder>`, và kiểu "A hoặc B" |
 | Mục về nội dung | LLM chấm đạt / sơ sài / thiếu | Bằng chứng phải là câu có thật trong bài làm, hoặc một dòng trong tóm tắt file dữ liệu. Không có thì hạ xuống **chưa kiểm được** |
@@ -33,6 +35,7 @@ Lần cài đặt đầu tiên: `py -3.12 -m venv .venv`, rồi `pip install -r 
 | Repo | Đạt | Sơ sài | Thiếu | Chưa kiểm được | Thời gian |
 |---|---|---|---|---|---|
 | Day 06 Data Ingestion | 18 | 6 | 0 | 6 | ~50 s |
+| Day 04 ReAct Loop Agent | 16 | 5 | 1 → 0 sau khi coi "repo public" là việc tự kiểm | 1 | ~55 s |
 
 Kiểm bằng đột biến trên bản chép của Day 06: **2/2** lần xoá phần bắt buộc bị bắt (xoá `STUDENT.md`, xoá báo cáo cá nhân).
 
