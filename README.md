@@ -1,5 +1,7 @@
 # LabCheck
 
+[![tests](https://github.com/buiquyanh9-ai/LabCheck/actions/workflows/tests.yml/badge.svg)](https://github.com/buiquyanh9-ai/LabCheck/actions/workflows/tests.yml)
+
 Rà bài lab **trước khi nộp**: đọc đề (README, RUBRIC, SUBMISSION, CHECKPOINTS), lập checklist các thứ phải nộp, rồi chỉ ra mục nào **đạt / sơ sài / thiếu / chưa kiểm được**. Mỗi mục kèm nguồn trong đề và bằng chứng trong bài.
 
 Ý tưởng lấy từ Problem Card #1 ở Day 02: "rà soát bài còn thiếu mục trước khi nộp" (khoảng 30 phút/lần, 2 lần/tuần). Công cụ **chỉ đọc**, không sửa bài và không viết hộ.
@@ -12,7 +14,7 @@ cd C:\VISUAL\LabCheck
 $env:PYTHONIOENCODING = "utf-8"
 python -m labcheck "C:\VISUAL\AI LAB\K5-L3B-DAY06-..." --out runs\day06.md
 python -m labcheck <repo> --author "Ten Git 1" --author "Ten Git 2"   # bài nhóm
-python -m pytest -q                                                    # test offline, dùng LLM giả
+python -m pytest -q                                                    # 10 test offline, dùng LLM giả
 python -m evals.mutation <repo>                                        # xoá phần bắt buộc, xem có bắt được không
 ```
 
